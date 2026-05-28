@@ -185,6 +185,27 @@ class TestPartReader:
             assert b"Hello, world!" == result
             assert obj.at_eof()
 
+    async def test_read_returns_bytes_not_bytearray(self) -> None:
+        # read() must return bytes, not bytearray, to honour the annotated
+        # return type and avoid TypeError when the result is passed to
+        # json.dumps or other strict-type APIs.  See #12404.
+        with Stream(b"Hello, world!\r\n--:") as stream:
+            d = HeadersDictProxy(CIMultiDict())
+            obj = aiohttp.BodyPartReader(BOUNDARY, d, stream)
+            result = await obj.read()
+            assert isinstance(result, bytes), type(result)
+
+    async def test_read_decode_returns_bytes_not_bytearray(self) -> None:
+        # read(decode=True) must also return bytes, not bytearray.  See #12404.
+        # When there is no Content-Encoding, decode_iter simply passes the raw
+        # bytearray through — verify that the caller still gets bytes back.
+        with Stream(b"Hello, world!\r\n--:--") as stream:
+            d = HeadersDictProxy(CIMultiDict())
+            obj = aiohttp.BodyPartReader(BOUNDARY, d, stream)
+            result = await obj.read(decode=True)
+            assert isinstance(result, bytes), type(result)
+            assert result == b"Hello, world!"
+
     async def test_read_chunk_at_eof(self) -> None:
         with Stream(b"--:") as stream:
             d = HeadersDictProxy(CIMultiDict())

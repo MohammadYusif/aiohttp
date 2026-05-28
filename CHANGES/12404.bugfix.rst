@@ -1,0 +1,1 @@
+Fixed :meth:`~aiohttp.BodyPartReader.read` returning ``bytearray`` instead of ``bytes``, violating the declared return type and causing ``TypeError`` when the result was passed to ``json.dumps`` or other strict-type APIs -- by :user:`MohammadYusif`.
